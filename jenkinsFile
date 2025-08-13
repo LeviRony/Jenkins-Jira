@@ -1,0 +1,42 @@
+pipeline {
+    agent any
+
+    environment {
+        // Load from Jenkins Credentials Manager
+        JIRA_DOMAIN = credentials('JIRA_DOMAIN')
+        JIRA_EMAIL  = credentials('JIRA_EMAIL')
+        JIRA_TOKEN  = credentials('JIRA_TOKEN')
+        JENKINS_URL = credentials('JENKINS_URL')
+        JENKINS_USER = credentials('JENKINS_USER')
+        JENKINS_TOKEN = credentials('JENKINS_TOKEN')
+    }
+
+    parameters {
+        string(name: 'BOARD_ID', defaultValue: '123', description: 'Jira Board ID')
+        string(name: 'JOB_NAME', defaultValue: 'MyJob', description: 'Jenkins Job to Trigger')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/LeviRony/Jenkins-Jira.git'
+            }
+        }
+
+        stage('Build Java CLI') {
+            steps {
+                sh 'mvn clean package -DskipTests'
+            }
+        }
+
+        stage('Run Jira → Jenkins Trigger') {
+            steps {
+                sh """
+                java -jar target/jira-to-jenkins-1.0.0.jar \
+                  --board=${params.BOARD_ID} \
+                  --job=${params.JOB_NAME}
+                """
+            }
+        }
+    }
+}

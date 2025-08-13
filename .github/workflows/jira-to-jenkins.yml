@@ -1,0 +1,36 @@
+name: Trigger Jenkins with Jira Sprint
+
+on:
+  workflow_dispatch:
+    inputs:
+      board:
+        description: 'Jira Board ID'
+        required: true
+      job:
+        description: 'Jenkins Job Name'
+        required: true
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Build app
+        run: mvn clean package -DskipTests
+
+      - name: Run Jira to Jenkins CLI
+        env:
+          JIRA_DOMAIN: ${{ secrets.JIRA_DOMAIN }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          JENKINS_URL: ${{ secrets.JENKINS_URL }}
+          JENKINS_USER: ${{ secrets.JENKINS_USER }}
+          JENKINS_TOKEN: ${{ secrets.JENKINS_TOKEN }}
+        run: java -jar target/jira-to-jenkins-1.0.0.jar --board=${{ github.event.inputs.board }} --job=${{ github.event.inputs.job }}
